@@ -251,6 +251,7 @@ revoke all on function public.is_super_admin() from public;
 grant execute on function public.has_role(uuid,text) to authenticated;
 grant execute on function public.is_admin() to authenticated;
 grant execute on function public.is_super_admin() to authenticated;
+grant execute on function public.is_admin() to anon;
 
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = ''
@@ -269,12 +270,37 @@ for each row execute procedure public.handle_new_user();
 
 create or replace function public.set_updated_at()
 returns trigger language plpgsql set search_path = ''
-as $$
+as $
 begin
   new.updated_at = now();
   return new;
 end;
-$$;
+$;
+
+create or replace function public.guard_owner_moderated_status()
+returns trigger language plpgsql set search_path = ''
+as $
+begin
+  if auth.uid() is not null and not public.is_admin() then
+    if new.status is distinct from old.status then
+      raise exception 'Only platform administrators can change publication status';
+    end if;
+    if tg_table_name = 'organizations' and new.verification_status is distinct from old.verification_status then
+      raise exception 'Only platform administrators can change verification status';
+    end if;
+  end if;
+  return new;
+end;
+$;
+
+do $
+declare t text;
+begin
+  foreach t in array array['organizations','job_posts','service_listings','events','courses','marketing_campaigns'] loop
+    execute format('drop trigger if exists guard_moderated_status on public.%I', t);
+    execute format('create trigger guard_moderated_status before update on public.%I for each row execute procedure public.guard_owner_moderated_status()', t);
+  end loop;
+end $;
 
 do $$
 declare t text;
@@ -338,7 +364,7 @@ create policy jobs_delete_owner_admin on public.job_posts for delete to authenti
 
 create policy applications_read_applicant_employer_admin on public.job_applications for select to authenticated using (applicant_id = auth.uid() or public.is_admin() or exists (select 1 from public.job_posts j where j.id = job_id and j.created_by = auth.uid()));
 create policy applications_insert_published_job on public.job_applications for insert to authenticated with check (applicant_id = auth.uid() and exists (select 1 from public.job_posts j where j.id = job_id and j.status = 'published' and j.created_by <> auth.uid()));
-create policy applications_update_applicant_admin on public.job_applications for update to authenticated using (applicant_id = auth.uid() or public.is_admin()) with check (applicant_id = auth.uid() or public.is_admin());
+-- Job application status changes are reserved for platform administration; applicants cannot approve themselves.
 
 create policy tickets_read_customer_admin on public.support_tickets for select to authenticated using (customer_id = auth.uid() or public.is_admin());
 create policy tickets_insert_customer on public.support_tickets for insert to authenticated with check (customer_id = auth.uid());
