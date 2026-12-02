@@ -15,7 +15,7 @@ const sections={
  tasks:{title:"Hawlaha ganacsiga",table:"business_tasks",columns:["title","organization_id","assigned_to","due_at","status"]},
  tickets:{title:"Support tickets",table:"support_tickets",columns:["subject","customer_id","channel","priority","status","created_at"]},
 } as const;
-const statusOptions:Record<string,string[]>={businesses:["published","rejected","paused","closed"],jobs:["published","rejected","closed"],services:["published","rejected","paused","closed"],events:["published","rejected","cancelled","closed"],courses:["published","rejected","paused","closed"],campaigns:["published","rejected","paused","closed"],appointments:["requested","confirmed","completed","cancelled","rejected"],tasks:["todo","in_progress","blocked","done","cancelled"],tickets:["open","in_progress","waiting_customer","resolved","closed"]};
+const statusOptions:Record<string,string[]>={businesses:["pending","published","rejected","archived"],jobs:["pending","published","rejected","archived"],services:["pending","published","rejected","archived"],events:["pending","published","rejected","archived"],courses:["pending","published","rejected","archived"],campaigns:["pending","published","rejected","archived"],appointments:["requested","confirmed","completed","cancelled"],tasks:["todo","in_progress","done","cancelled"],tickets:["open","in_progress","waiting_customer","resolved","closed"]};
 
 export default async function AdminSectionPage({params}:{params:Promise<{section:string}>}){
  const {section}=await params;if(!Object.prototype.hasOwnProperty.call(sections,section))notFound();
