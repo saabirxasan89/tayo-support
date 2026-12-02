@@ -51,6 +51,7 @@ export async function createJob(_p:ActionState,fd:FormData):Promise<ActionState>
 export async function applyForJob(_p:ActionState,fd:FormData):Promise<ActionState>{
  const jobId=String(fd.get("jobId")||""),coverLetter=String(fd.get("coverLetter")||"").trim();if(!jobId)return{error:"Shaqada lama aqoonsan."};
  const sb=await createClient();if(!sb)return{error:"Database-ka lama dejin."};const {data:{user}}=await sb.auth.getUser();if(!user)return{error:"Gal akoonkaaga si aad shaqo u codsato."};
+ const {data:job}=await sb.from("job_posts").select("id,created_by").eq("id",jobId).eq("status","published").maybeSingle();if(!job)return{error:"Shaqadan hadda lama heli karo."};if(job.created_by===user.id)return{error:"Shaqada aad adigu daabacday ma codsan kartid."};
  const {error}=await sb.from("job_applications").insert({job_id:jobId,applicant_id:user.id,cover_letter:coverLetter});
  if(error)return{error:"Codsiga lama gudbin. Waxaa suuragal ah inaad hore u codsatay."};
  revalidatePath("/dashboard");return{success:"Codsiga shaqada waa la gudbiyey."};
@@ -66,9 +67,10 @@ export async function createServiceListing(_p:ActionState,fd:FormData):Promise<A
 
 export async function createEvent(_p:ActionState,fd:FormData):Promise<ActionState>{
  const title=String(fd.get("title")||"").trim(),description=String(fd.get("description")||"").trim(),venue=String(fd.get("venue")||"").trim(),city=String(fd.get("city")||"Muqdisho").trim(),startsAt=String(fd.get("startsAt")||""),price=Number(fd.get("price")||0);
- if(title.length<3||description.length<15||!startsAt||!Number.isFinite(price)||price<0)return{error:"Hubi xogta munaasabadda."};
+ const eventDate=new Date(startsAt);
+ if(title.length<3||description.length<15||!startsAt||Number.isNaN(eventDate.getTime())||eventDate.getTime()<=Date.now()||!Number.isFinite(price)||price<0)return{error:"Hubi xogta munaasabadda iyo waqtiga mustaqbalka."};
  const sb=await createClient();if(!sb)return{error:"Database-ka lama dejin."};const {data:{user}}=await sb.auth.getUser();if(!user)return{error:"Marka hore gal akoonkaaga."};
- const {error}=await sb.from("events").insert({created_by:user.id,title,description,venue,city,starts_at:new Date(startsAt).toISOString(),ticket_price:price,status:"pending"});
+ const {error}=await sb.from("events").insert({created_by:user.id,title,description,venue,city,starts_at:eventDate.toISOString(),ticket_price:price,status:"pending"});
  if(error)return{error:"Munaasabadda lama diiwaangelin."};revalidatePath("/events");return{success:"Munaasabadda waa la gudbiyey, waxay sugaysaa ansixin."};
 }
 
@@ -91,9 +93,10 @@ export async function createAppointment(_p:ActionState,fd:FormData):Promise<Acti
 
 export async function createBusinessTask(_p:ActionState,fd:FormData):Promise<ActionState>{
  const organizationId=String(fd.get("businessId")||""),title=String(fd.get("title")||"").trim(),description=String(fd.get("description")||"").trim(),dueAt=String(fd.get("dueAt")||"");
- if(!organizationId||title.length<3)return{error:"Dooro ganacsi oo geli magaca hawsha."};
+ const dueDate=dueAt?new Date(dueAt):null;
+ if(!organizationId||title.length<3||(dueDate&&Number.isNaN(dueDate.getTime())))return{error:"Dooro ganacsi oo geli magaca iyo taariikh sax ah."};
  const sb=await createClient();if(!sb)return{error:"Database-ka lama dejin."};const {data:{user}}=await sb.auth.getUser();if(!user)return{error:"Marka hore gal akoonkaaga."};
- const {error}=await sb.from("business_tasks").insert({organization_id:organizationId,created_by:user.id,title,description,due_at:dueAt?new Date(dueAt).toISOString():null});
+ const {error}=await sb.from("business_tasks").insert({organization_id:organizationId,created_by:user.id,title,description,due_at:dueDate?dueDate.toISOString():null});
  if(error)return{error:"Hawsha lama kaydin. Hubi in ganacsigu adiga kuu diiwaangashan yahay."};revalidatePath("/dashboard");return{success:"Hawsha ganacsiga waa la kaydiyey."};
 }
 
