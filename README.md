@@ -1,72 +1,45 @@
 # TAYO SUPPORT
 
-Somali-first services and business platform for Somalia and East Africa.
+Somali-first business services platform for Somalia and East Africa — one platform with ten services.
 
-## Stack
+## Application modules
 
-- Next.js 15 App Router
-- React 19 + TypeScript
-- Supabase Auth, PostgreSQL, RLS and private Storage
-- GitHub Actions for typecheck, lint and build validation
+- Somali-first responsive public website and service catalogue
+- Supabase Auth: signup, email confirmation callback, login and logout
+- User dashboard with live account activity
+- Admin dashboard, moderation and support-ticket management
+- Organization/business directory and business registration
+- Job board, employer job publishing and job applications
+- Customer support tickets and replies (in-app, WhatsApp, phone, email, live chat channels)
+- Services marketplace
+- Events and unpaid event reservations
+- Training courses and free-course enrollment
+- Appointments with providers who have published service listings
+- Business tasks and marketing campaigns
 
-## Implemented MVP modules
+## Technology
 
-- Responsive Somali-first public website
-- Email/password signup, login, sign-out, email confirmation callback and password recovery flows
-- Authenticated user dashboard with live database counts
-- Admin dashboard and protected user/business/job/ticket moderation routes
-- Business directory and business registration with admin approval
-- Job directory, employer job submission and job applications
-- Customer support ticket submission and admin replies
-- Services marketplace listing submission and public approved directory
-- Events and courses submission with public approved directories
-- Appointment requests
-- Business task creation
-- Advertising campaign submission
-- Initial PostgreSQL schema, RLS policies, admin-only moderation functions and private document bucket
+- Next.js 15, React 19, TypeScript
+- Supabase Auth and PostgreSQL with Row Level Security
+- GitHub Actions CI (typecheck, lint and production build)
+- Vercel hosting (deployment configuration still required)
 
-All new public listings are pending until an administrator approves them. Users cannot self-promote to admin or approve their own listings through the application.
+## Existing backend
 
-## Local setup
+The TAYO Supabase project is already provisioned. Read [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) before configuring local or production environment variables. The live project uses a multi-organization schema with `organizations`, `user_roles`, `job_posts`, `support_tickets`, `service_listings`, `events`, `courses`, `appointments`, `marketing_campaigns` and related tables.
 
-1. Install Node.js 20 or later.
+Do **not** apply the obsolete standalone draft in `supabase/schema.sql`. New additive schema changes are tracked in `supabase/migrations/` and applied to the existing TAYO Supabase project.
+
+## Local development
+
+1. Use Node.js 20 or later.
 2. Run `npm install`.
 3. Copy `.env.example` to `.env.local`.
-4. Configure a dedicated TAYO Supabase project using [SUPABASE_SETUP.md](./SUPABASE_SETUP.md).
+4. Set the TAYO Supabase URL, publishable key and site URL as described in [SUPABASE_SETUP.md](./SUPABASE_SETUP.md).
 5. Run `npm run dev` and open `http://localhost:3000`.
 
-## Environment variables
+## Production readiness
 
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (preferred)
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` (legacy compatibility only)
-- `NEXT_PUBLIC_SITE_URL`
+The database is provisioned and core workflows are connected, but this is not yet a verified public production launch. GitHub CI must pass, a production Vercel project and environment variables must be configured, the first owner must be promoted to `super_admin`, email delivery and storage policies must be checked, and end-to-end testing must be completed.
 
-Never expose service-role or secret keys in browser code or `NEXT_PUBLIC_` variables.
-
-## Validation
-
-- `npm run typecheck`
-- `npm run lint`
-- `npm run build`
-
-GitHub Actions runs these checks on pushes to feature branches and pull requests. A successful workflow run is required before merge.
-
-## Production gaps
-
-This is an MVP implementation, not a fully launched production service. A dedicated TAYO Supabase project has not yet been selected or connected. The SQL schema has not been applied to a live database, and real sign-up, email delivery, RLS behavior, storage access and admin workflows have not been integration-tested.
-
-Payment collection/payouts, SMS/WhatsApp/email notifications, CV upload UI and employer application review, course/event enrollment checkout, provider discovery and appointment availability, richer analytics, audit logs, rate limiting, automated browser tests and production hosting/domain configuration remain to be completed. Do not collect real customer payments or sensitive documents until these are implemented and tested.
-
-## Planned ten service areas
-
-1. Jobs and job seeking
-2. Recruitment
-3. Customer support
-4. Services marketplace
-5. Events
-6. Training and courses
-7. Business directory
-8. Marketing and advertising
-9. Appointments
-10. Business management
+Payment processing is not enabled. Paid event reservations remain unpaid and paid courses cannot be enrolled until a compliant payment provider is integrated. File upload, course/event capacity enforcement, advanced organization member management and full task/marketing analytics remain follow-up work.
