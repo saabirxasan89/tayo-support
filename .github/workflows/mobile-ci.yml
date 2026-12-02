@@ -24,5 +24,6 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
-      - run: npx expo-doctor
+      - run: npx --yes expo-doctor@latest
       - run: npm run typecheck
+      - run: npx expo export --platform android --platform ios --output-dir dist
