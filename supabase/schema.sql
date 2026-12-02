@@ -1,0 +1,14 @@
+-- IMPORTANT: DO NOT APPLY THIS FILE TO THE CONNECTED TAYO DATABASE.
+--
+-- This file was an early standalone schema draft. The live TAYO Supabase
+-- project already has its own migration history and a multi-organization
+-- schema (organizations, user_roles, job_posts, support_tickets, etc.).
+-- The draft below was superseded and is intentionally disabled to prevent
+-- accidental creation of incompatible tables or policies.
+--
+-- Source of truth:
+--   Supabase project ref: krjolfjzvxsghnqduqjb
+--   Supabase migration history: inspect with Supabase Dashboard / CLI
+--   Repository migrations: supabase/migrations/
+--
+-- Read SUPABASE_SETUP.md before configuring the app.
