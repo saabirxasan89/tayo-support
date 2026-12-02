@@ -26,9 +26,9 @@ export function CourseForm() {
   return <form action={action} className="form-card"><label>Magaca koorsada<input name="title" required minLength={3}/></label><label>Qiimaha (USD)<input name="price" type="number" min="0" step="0.01" defaultValue="0"/></label><label>Faahfaahin<textarea name="description" required minLength={15} rows={5}/></label><Feedback state={state}/><button className="button primary" disabled={pending}>{pending?"Gudbinaya...":"Gudbi koorso"}</button></form>;
 }
 
-export function AppointmentForm() {
+export function AppointmentForm({ providers }: { providers: { id: string; label: string }[] }) {
   const [state, action, pending] = useActionState(createAppointment, empty);
-  return <form action={action} className="form-card"><label>Aqoonsiga adeeg-bixiyaha (User ID)<input name="providerId" required placeholder="UUID-ga adeeg-bixiyaha"/></label><label>Ujeeddada ballanta<input name="title" required/></label><label>Taariikhda iyo waqtiga<input name="startsAt" type="datetime-local" required/></label><label>Faahfaahin<textarea name="notes" rows={3}/></label><Feedback state={state}/><button className="button primary" disabled={pending}>{pending?"Diraya...":"Codso ballan"}</button></form>;
+  return <form action={action} className="form-card"><label>Adeeg-bixiyaha<select name="providerId" required defaultValue=""><option value="" disabled>Dooro adeeg-bixiye</option>{providers.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label><label>Ujeeddada ballanta<input name="title" required/></label><label>Taariikhda iyo waqtiga<input name="startsAt" type="datetime-local" required/></label><label>Faahfaahin<textarea name="notes" rows={3}/></label><Feedback state={state}/><button className="button primary" disabled={pending}>{pending?"Diraya...":"Codso ballan"}</button></form>;
 }
 
 export function BusinessTaskForm({ businesses }: { businesses: { id: string; name: string }[] }) {
@@ -38,5 +38,5 @@ export function BusinessTaskForm({ businesses }: { businesses: { id: string; nam
 
 export function AdCampaignForm({ businesses }: { businesses: { id: string; name: string }[] }) {
   const [state, action, pending] = useActionState(createAdCampaign, empty);
-  return <form action={action} className="form-card"><label>Ganacsiga (ikhtiyaari)<select name="businessId" defaultValue=""><option value="">Midna</option>{businesses.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label><label>Cinwaanka xayeysiiska<input name="title" required minLength={3}/></label><label>Miisaaniyadda USD<input name="budget" type="number" min="0" step="0.01" defaultValue="0"/></label><label>Qoraalka xayeysiiska<textarea name="content" required minLength={10} rows={4}/></label><Feedback state={state}/><button className="button primary" disabled={pending}>{pending?"Gudbinaya...":"Gudbi xayeysiis"}</button></form>;
+  return <form action={action} className="form-card"><label>Ganacsiga<select name="businessId" required defaultValue=""><option value="" disabled>Dooro ganacsi</option>{businesses.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label><label>Cinwaanka xayeysiiska<input name="title" required minLength={3}/></label><label>Miisaaniyadda USD<input name="budget" type="number" min="0" step="0.01" defaultValue="0"/></label><label>Qoraalka xayeysiiska<textarea name="content" required minLength={10} rows={4}/></label><Feedback state={state}/><button className="button primary" disabled={pending}>{pending?"Gudbinaya...":"Gudbi xayeysiis"}</button></form>;
 }
