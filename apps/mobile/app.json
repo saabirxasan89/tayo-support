@@ -15,9 +15,11 @@
       "typedRoutes": true
     },
     "ios": {
+      "bundleIdentifier": "com.saabirxasan89.tayosupport",
       "supportsTablet": true
     },
     "android": {
+      "package": "com.saabirxasan89.tayosupport",
       "adaptiveIcon": {
         "backgroundColor": "#123B2D"
       },
