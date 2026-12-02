@@ -1,0 +1,40 @@
+name: Link TAYO Mobile to Expo
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  link-expo:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/expo-mobile-app
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Link Expo project
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add EXPO_TOKEN in repository Actions secrets before running this workflow."
+            exit 1
+          fi
+          npx --yes eas-cli@latest init --account zabissy89 --force --non-interactive --json
+      - name: Commit Expo project ID
+        working-directory: .
+        run: |
+          if git diff --quiet -- apps/mobile/app.json; then
+            echo "No app config changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/mobile/app.json
+          git commit -m "Link TAYO Support mobile to Expo project"
+          git push origin HEAD:feat/expo-mobile-app
