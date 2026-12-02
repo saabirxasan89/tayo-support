@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { createBusiness, createJob, createSupportTicket, type ActionState } from "@/app/actions";
+import { applyForJob, createBusiness, createJob, createSupportTicket, type ActionState } from "@/app/actions";
 
 const empty: ActionState = {};
 
@@ -22,4 +22,9 @@ export function BusinessForm() {
 export function JobForm() {
   const [state, action, pending] = useActionState(createJob, empty);
   return <form action={action} className="form-card"><label>Magaca shaqada<input name="title" required minLength={3}/></label><label>Nooca shaqada<select name="employmentType"><option value="full_time">Full-time</option><option value="part_time">Part-time</option><option value="contract">Contract</option><option value="internship">Internship</option><option value="remote">Remote</option></select></label><label>Magaalada<input name="city" defaultValue="Muqdisho" required/></label><label>Faahfaahinta<textarea name="description" required minLength={20} rows={5}/></label><Feedback state={state}/><button className="button primary" disabled={pending}>{pending?"Gudbinaya...":"Gudbi shaqo"}</button></form>;
+}
+
+export function JobApplicationForm({ jobId }: { jobId: string }) {
+  const [state, action, pending] = useActionState(applyForJob, empty);
+  return <form action={action} className="form-card"><input type="hidden" name="jobId" value={jobId}/><label>Warqadda codsiga<textarea name="coverLetter" rows={6} placeholder="Sharax sababta aad ugu habboon tahay shaqadan..."/></label><Feedback state={state}/><button className="button primary" disabled={pending}>{pending?"Gudbinaya...":"Gudbi codsiga"}</button></form>;
 }
