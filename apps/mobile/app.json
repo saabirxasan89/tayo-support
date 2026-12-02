@@ -22,8 +22,7 @@
       "package": "com.saabirxasan89.tayosupport",
       "adaptiveIcon": {
         "backgroundColor": "#123B2D"
-      },
-      "edgeToEdgeEnabled": true
+      }
     }
   }
 }
