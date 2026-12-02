@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { applyForJob, bookEvent, createBusiness, createJob, createSupportTicket, enrollCourse, type ActionState } from "@/app/actions";
+import { applyForJob, bookEvent, createBusiness, createJob, createSupportTicket, enrollCourse, replyToOwnTicket, type ActionState } from "@/app/actions";
 const empty:ActionState={};
 function Feedback({state}:{state:ActionState}){return <>{state.error&&<p className="form-error" role="alert">{state.error}</p>}{state.success&&<p className="form-success" role="status">{state.success}</p>}</>;}
 export function SupportTicketForm(){
@@ -26,4 +26,9 @@ export function EventBookingForm({eventId,price}:{eventId:string;price:number}){
 export function CourseEnrollmentForm({courseId}:{courseId:string}){
  const [state,action,pending]=useActionState(enrollCourse,empty);
  return <form action={action} className="form-card"><input type="hidden" name="courseId" value={courseId}/><Feedback state={state}/><button className="button primary" disabled={pending}>{pending?"Diiwaangelinaya...":"Iska diiwaangeli koorsada"}</button></form>;
+}
+
+export function TicketReplyForm({ticketId}:{ticketId:string}){
+ const [state,action,pending]=useActionState(replyToOwnTicket,empty);
+ return <form action={action} className="form-card"><input type="hidden" name="ticketId" value={ticketId}/><label>Fariintaada<textarea name="message" rows={4} required minLength={2}/></label><Feedback state={state}/><button className="button primary" disabled={pending}>{pending?"Diraya...":"Dir fariinta"}</button></form>;
 }
