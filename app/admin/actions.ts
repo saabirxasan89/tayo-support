@@ -7,7 +7,8 @@ export async function moderateRecord(formData:FormData){
  if(!id)throw new Error("Missing record id");
  const allowed:Record<string,string[]>={organizations:["pending","published","rejected","archived"],job_posts:["pending","published","rejected","archived"],service_listings:["pending","published","rejected","archived"],events:["pending","published","rejected","archived"],courses:["pending","published","rejected","archived"],marketing_campaigns:["pending","published","rejected","archived"],support_tickets:["open","in_progress","waiting_customer","resolved","closed"],appointments:["requested","confirmed","completed","cancelled"],business_tasks:["todo","in_progress","done","cancelled"]};
  if(!allowed[table]?.includes(status))throw new Error("Unsupported moderation operation");
- const {error}=await supabase.from(table as "organizations"|"job_posts"|"service_listings"|"events"|"courses"|"marketing_campaigns"|"support_tickets"|"appointments"|"business_tasks").update({status}).eq("id",id);
+ const update=table==="organizations"?{status,verification_status:status==="published"?"verified":status==="rejected"?"rejected":"pending"}:{status};
+ const {error}=await supabase.from(table as "organizations"|"job_posts"|"service_listings"|"events"|"courses"|"marketing_campaigns"|"support_tickets"|"appointments"|"business_tasks").update(update).eq("id",id);
  if(error)throw new Error("Moderation failed");
  for(const path of ["/admin","/admin/businesses","/admin/jobs","/admin/services","/admin/events","/admin/courses","/admin/campaigns","/admin/appointments","/admin/tasks","/admin/tickets","/businesses","/jobs","/services","/events","/courses"])revalidatePath(path);
 }
