@@ -236,8 +236,9 @@ alter table public.ad_campaigns enable row level security;
 grant select on public.profiles to authenticated;
 grant update (full_name,phone,avatar_url) on public.profiles to authenticated;
 grant select on public.businesses,public.jobs,public.service_listings,public.events,public.courses to anon,authenticated;
-grant insert,select,update,delete on public.businesses,public.jobs,public.service_listings,public.events,public.courses,public.appointments,public.business_tasks,public.ad_campaigns to authenticated;
-grant select,insert,update on public.job_applications,public.support_tickets,public.ticket_messages,public.event_registrations,public.course_enrollments to authenticated;
+grant insert,select on public.businesses,public.jobs,public.service_listings,public.events,public.courses,public.ad_campaigns to authenticated;
+grant select,insert,update on public.appointments,public.business_tasks to authenticated;
+grant select,insert on public.job_applications,public.support_tickets,public.ticket_messages,public.event_registrations,public.course_enrollments to authenticated;
 
 create policy "profiles_read_self_or_admin" on public.profiles for select to authenticated using (id=(select auth.uid()) or (select private.is_admin()));
 create policy "profiles_update_self_or_admin" on public.profiles for update to authenticated using (id=(select auth.uid()) or (select private.is_admin())) with check (id=(select auth.uid()) or (select private.is_admin()));
@@ -290,6 +291,32 @@ create policy "tasks_update_business_owner" on public.business_tasks for update 
 create policy "ads_read_approved_or_owner" on public.ad_campaigns for select to authenticated using (status='approved' or owner_id=(select auth.uid()) or (select private.is_admin()));
 create policy "ads_insert_owner" on public.ad_campaigns for insert to authenticated with check (owner_id=(select auth.uid()));
 create policy "ads_update_owner" on public.ad_campaigns for update to authenticated using (owner_id=(select auth.uid()) or (select private.is_admin())) with check (owner_id=(select auth.uid()) or (select private.is_admin()));
+
+-- Safe admin-only moderation; users cannot approve their own content.
+create or replace function public.admin_moderate_record(p_table text, p_id uuid, p_status text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if not private.is_admin() then
+    raise exception 'not authorized';
+  end if;
+  if p_table = 'businesses' and p_status in ('approved','rejected','suspended') then
+    update public.businesses set status=p_status, updated_at=now() where id=p_id;
+  elsif p_table = 'jobs' and p_status in ('approved','rejected','closed') then
+    update public.jobs set status=p_status, updated_at=now() where id=p_id;
+  elsif p_table = 'support_tickets' and p_status in ('open','in_progress','waiting_user','resolved','closed') then
+    update public.support_tickets set status=p_status, updated_at=now() where id=p_id;
+  else
+    raise exception 'invalid moderation target or status';
+  end if;
+  return found;
+end;
+$;
+revoke all on function public.admin_moderate_record(text,uuid,text) from public, anon;
+grant execute on function public.admin_moderate_record(text,uuid,text) to authenticated;
 
 -- Safe admin-only profile role management; clients cannot self-promote.
 create or replace function public.admin_set_profile_role(p_user_id uuid, p_role text, p_status text)
