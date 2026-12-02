@@ -17,14 +17,3 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     <button className="button primary full" disabled={pending}>{pending ? "Sug..." : mode === "login" ? "Gal akoonka" : "Samee akoon"}</button>
   </form>;
 }
-
-export function SupportForm() {
-  const [state, action, pending] = useActionState((awaitlessSupport as never), initial);
-  return <form action={action} className="form-card">
-    <label>Cinwaanka<input name="subject" required minLength={4}/></label>
-    <label>Qaybta<select name="category"><option value="general">Guud</option><option value="technical">Farsamo</option><option value="jobs">Shaqooyin</option><option value="business">Ganacsi</option><option value="billing">Lacag-bixin</option></select></label>
-    <label>Faahfaahinta<textarea name="message" required minLength={10} rows={5}/></label>
-    {state.error && <p className="form-error">{state.error}</p>}{state.success && <p className="form-success">{state.success}</p>}
-    <button className="button primary" disabled={pending}>{pending ? "Diraya..." : "Gudbi codsiga"}</button>
-  </form>;
-}
