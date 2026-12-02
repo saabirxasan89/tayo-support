@@ -237,18 +237,24 @@ grant select on public.profiles to authenticated;
 grant update (full_name,phone,avatar_url) on public.profiles to authenticated;
 grant select on public.businesses,public.jobs,public.service_listings,public.events,public.courses to anon,authenticated;
 grant insert,select on public.businesses,public.jobs,public.service_listings,public.events,public.courses,public.ad_campaigns to authenticated;
-grant select,insert,update on public.appointments,public.business_tasks to authenticated;
+grant select,insert on public.appointments to authenticated;
+grant update (notes,starts_at,ends_at,status) on public.appointments to authenticated;
+grant select,insert,update on public.business_tasks to authenticated;
 grant select,insert on public.job_applications,public.support_tickets,public.ticket_messages,public.event_registrations,public.course_enrollments to authenticated;
 
 create policy "profiles_read_self_or_admin" on public.profiles for select to authenticated using (id=(select auth.uid()) or (select private.is_admin()));
 create policy "profiles_update_self_or_admin" on public.profiles for update to authenticated using (id=(select auth.uid()) or (select private.is_admin())) with check (id=(select auth.uid()) or (select private.is_admin()));
 
-create policy "businesses_read_approved_or_owner" on public.businesses for select to anon,authenticated using (status='approved' or owner_id=(select auth.uid()) or (select private.is_admin()));
+drop policy if exists "businesses_read_approved_or_owner" on public.businesses;
+create policy "businesses_public_read_approved" on public.businesses for select to anon using (status='approved');
+create policy "businesses_read_approved_or_owner" on public.businesses for select to authenticated using (status='approved' or owner_id=(select auth.uid()) or (select private.is_admin()));
 create policy "businesses_owner_insert" on public.businesses for insert to authenticated with check (owner_id=(select auth.uid()));
 create policy "businesses_owner_update" on public.businesses for update to authenticated using (owner_id=(select auth.uid()) or (select private.is_admin())) with check (owner_id=(select auth.uid()) or (select private.is_admin()));
 create policy "businesses_admin_delete" on public.businesses for delete to authenticated using ((select private.is_admin()));
 
-create policy "jobs_read_approved_or_employer" on public.jobs for select to anon,authenticated using (status='approved' or employer_id=(select auth.uid()) or (select private.is_admin()));
+drop policy if exists "jobs_read_approved_or_employer" on public.jobs;
+create policy "jobs_public_read_approved" on public.jobs for select to anon using (status='approved');
+create policy "jobs_read_approved_or_employer" on public.jobs for select to authenticated using (status='approved' or employer_id=(select auth.uid()) or (select private.is_admin()));
 create policy "jobs_employer_insert" on public.jobs for insert to authenticated with check (employer_id=(select auth.uid()));
 create policy "jobs_employer_update" on public.jobs for update to authenticated using (employer_id=(select auth.uid()) or (select private.is_admin())) with check (employer_id=(select auth.uid()) or (select private.is_admin()));
 create policy "jobs_admin_delete" on public.jobs for delete to authenticated using ((select private.is_admin()));
@@ -264,17 +270,23 @@ create policy "tickets_update_owner_or_admin" on public.support_tickets for upda
 create policy "ticket_messages_read_ticket_parties" on public.ticket_messages for select to authenticated using (exists(select 1 from public.support_tickets t where t.id=ticket_id and (t.user_id=(select auth.uid()) or t.assigned_to=(select auth.uid()) or (select private.is_admin()))));
 create policy "ticket_messages_insert_ticket_parties" on public.ticket_messages for insert to authenticated with check (sender_id=(select auth.uid()) and exists(select 1 from public.support_tickets t where t.id=ticket_id and (t.user_id=(select auth.uid()) or t.assigned_to=(select auth.uid()) or (select private.is_admin()))));
 
-create policy "services_read_approved_or_owner" on public.service_listings for select to anon,authenticated using (status='approved' or provider_id=(select auth.uid()) or (select private.is_admin()));
+drop policy if exists "services_read_approved_or_owner" on public.service_listings;
+create policy "service_listings_public_read_approved" on public.service_listings for select to anon using (status='approved');
+create policy "services_read_approved_or_owner" on public.service_listings for select to authenticated using (status='approved' or provider_id=(select auth.uid()) or (select private.is_admin()));
 create policy "services_owner_insert" on public.service_listings for insert to authenticated with check (provider_id=(select auth.uid()));
 create policy "services_owner_update" on public.service_listings for update to authenticated using (provider_id=(select auth.uid()) or (select private.is_admin())) with check (provider_id=(select auth.uid()) or (select private.is_admin()));
 
-create policy "events_read_approved_or_owner" on public.events for select to anon,authenticated using (status='approved' or organizer_id=(select auth.uid()) or (select private.is_admin()));
+drop policy if exists "events_read_approved_or_owner" on public.events;
+create policy "events_public_read_approved" on public.events for select to anon using (status='approved');
+create policy "events_read_approved_or_owner" on public.events for select to authenticated using (status='approved' or organizer_id=(select auth.uid()) or (select private.is_admin()));
 create policy "events_owner_insert" on public.events for insert to authenticated with check (organizer_id=(select auth.uid()));
 create policy "events_owner_update" on public.events for update to authenticated using (organizer_id=(select auth.uid()) or (select private.is_admin())) with check (organizer_id=(select auth.uid()) or (select private.is_admin()));
 create policy "event_registrations_read_parties" on public.event_registrations for select to authenticated using (user_id=(select auth.uid()) or exists(select 1 from public.events e where e.id=event_id and e.organizer_id=(select auth.uid())) or (select private.is_admin()));
 create policy "event_registrations_insert_self" on public.event_registrations for insert to authenticated with check (user_id=(select auth.uid()) and exists(select 1 from public.events e where e.id=event_id and e.status='approved'));
 
-create policy "courses_read_approved_or_owner" on public.courses for select to anon,authenticated using (status='approved' or instructor_id=(select auth.uid()) or (select private.is_admin()));
+drop policy if exists "courses_read_approved_or_owner" on public.courses;
+create policy "courses_public_read_approved" on public.courses for select to anon using (status='approved');
+create policy "courses_read_approved_or_owner" on public.courses for select to authenticated using (status='approved' or instructor_id=(select auth.uid()) or (select private.is_admin()));
 create policy "courses_owner_insert" on public.courses for insert to authenticated with check (instructor_id=(select auth.uid()));
 create policy "courses_owner_update" on public.courses for update to authenticated using (instructor_id=(select auth.uid()) or (select private.is_admin())) with check (instructor_id=(select auth.uid()) or (select private.is_admin()));
 create policy "enrollments_read_parties" on public.course_enrollments for select to authenticated using (user_id=(select auth.uid()) or exists(select 1 from public.courses c where c.id=course_id and c.instructor_id=(select auth.uid())) or (select private.is_admin()));
@@ -291,6 +303,20 @@ create policy "tasks_update_business_owner" on public.business_tasks for update 
 create policy "ads_read_approved_or_owner" on public.ad_campaigns for select to authenticated using (status='approved' or owner_id=(select auth.uid()) or (select private.is_admin()));
 create policy "ads_insert_owner" on public.ad_campaigns for insert to authenticated with check (owner_id=(select auth.uid()));
 create policy "ads_update_owner" on public.ad_campaigns for update to authenticated using (owner_id=(select auth.uid()) or (select private.is_admin())) with check (owner_id=(select auth.uid()) or (select private.is_admin()));
+
+-- Private document storage for CVs and support attachments.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('tayo-private','tayo-private',false,5242880,array['application/pdf','image/jpeg','image/png'])
+on conflict (id) do nothing;
+create policy "tayo_private_upload_own_folder" on storage.objects
+for insert to authenticated
+with check (bucket_id='tayo-private' and (storage.foldername(name))[1]=(select auth.uid())::text);
+create policy "tayo_private_read_own_or_admin" on storage.objects
+for select to authenticated
+using (bucket_id='tayo-private' and ((storage.foldername(name))[1]=(select auth.uid())::text or (select private.is_admin())));
+create policy "tayo_private_delete_own_or_admin" on storage.objects
+for delete to authenticated
+using (bucket_id='tayo-private' and ((storage.foldername(name))[1]=(select auth.uid())::text or (select private.is_admin())));
 
 -- Safe admin-only moderation; users cannot approve their own content.
 create or replace function public.admin_moderate_record(p_table text, p_id uuid, p_status text)
