@@ -1,48 +1,49 @@
 # TAYO SUPPORT — Supabase setup
 
-**Do not connect TAYO to the existing Restly Supabase project.** The currently connected Supabase projects belong to other work. Create a dedicated TAYO project first, then apply the SQL below.
+TAYO must use its own Supabase project. The Supabase projects currently connected to this account include Restly and another existing project; this repository has **not** been connected to either one. Do not reuse them for TAYO without an explicit decision.
 
-## Database
+## 1. Create the dedicated project
+
+Create a new Supabase project named **TAYO Support** in the account/organization you choose. Select a region suitable for your users and confirm any recurring cost before creating it.
+
+## 2. Create the database schema
 
 1. Open the new TAYO project's SQL Editor.
-2. Run the complete contents of `supabase/schema.sql`.
-3. Register your own first account at `/signup`.
-4. Copy that account's UUID from Authentication > Users.
-5. Promote only your trusted owner account by running this SQL with its actual UUID:
+2. Open `supabase/schema.sql` from this repository.
+3. Review it, then run it once on the empty TAYO database.
+4. It creates the core profiles, businesses, jobs, applications, support tickets/messages, marketplace listings, events, courses, enrollments, appointments, business tasks and ad campaigns tables, with RLS policies and a private file bucket.
 
-```sql
-update public.profiles
-set role = 'admin', status = 'active'
-where id = 'YOUR_AUTH_USER_UUID';
-```
+The SQL file is an initial schema setup, not a repeatable migration. Do not run it twice on an existing database.
 
-Never promote a user based only on a signup form or user-editable metadata.
+## 3. Create the first administrator
 
-## Application environment
+1. Register your owner account through `/signup`.
+2. In Supabase SQL Editor, run the one-time owner bootstrap SQL commented at the end of `supabase/schema.sql`, replacing `YOUR_OWNER_EMAIL` with the exact email address used for the owner account.
+3. Confirm that the profile role is `admin`. Do not make admin role assignment available to ordinary users.
 
-Set these variables in local `.env.local` and your hosting provider:
+## 4. Configure application environment
 
-- `NEXT_PUBLIC_SUPABASE_URL` — project URL
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — recommended public key
-- `NEXT_PUBLIC_SITE_URL` — deployed website origin
+Copy `.env.example` to `.env.local` locally and configure these values in the hosting provider:
 
-The legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` is also supported. Do not add a Supabase service-role or secret key to browser code or any `NEXT_PUBLIC_*` variable.
+- `NEXT_PUBLIC_SUPABASE_URL` — TAYO project URL.
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — TAYO publishable key. The older `NEXT_PUBLIC_SUPABASE_ANON_KEY` is accepted only for compatibility.
+- `NEXT_PUBLIC_SITE_URL` — exact deployed origin, e.g. `https://your-tayo-domain.example`.
 
-## Authentication settings
+Never put a Supabase service-role key or secret key in a `NEXT_PUBLIC_` variable or browser code.
 
-In Supabase Authentication > URL Configuration:
+## 5. Configure Auth
 
-- Set Site URL to your deployed website URL.
-- Add `https://YOUR_DOMAIN/auth/callback` to allowed redirect URLs.
-- Configure email confirmation and a reliable SMTP provider before opening public registration.
+In Supabase Authentication URL Configuration, set the production Site URL and allow the production `/auth/callback` URL. Configure email confirmation and a reliable SMTP provider before public launch. Add local development callback URLs when testing locally.
 
-## Before public launch
+## 6. Verify before launch
 
-- Test signup, confirmation, login, logout and password reset.
-- Test access using two separate normal accounts and one admin.
-- Verify one user cannot read or modify another user's private records.
-- Review Supabase Security and Performance advisors.
-- Configure backups, monitoring, domain and deployment secrets.
-- Add Storage policies before enabling CV, avatar or document uploads.
+- Test sign-up, email confirmation, sign-in, sign-out, forgot-password and reset-password.
+- Test user A cannot read or modify user B's private records.
+- Test an ordinary user cannot approve their own business/job or promote themselves to admin.
+- Test the admin can moderate listings, change roles and reply to support tickets.
+- Test private storage paths with two users.
+- Run the GitHub Actions CI workflow and resolve all failures.
 
-The repository includes the schema and application foundation, but it is not a production deployment until a dedicated Supabase project and hosting environment have been configured and all CI checks pass.
+## Not connected yet
+
+The repository has no production Supabase project URL/key configured, no live SMTP provider, no payment gateway credentials, no deployed domain, and no verified production deployment. Payment collection, payout handling, SMS/WhatsApp notifications, CV upload UI, and provider discovery/availability for appointments require additional provider configuration and implementation.
