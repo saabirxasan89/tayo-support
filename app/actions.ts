@@ -82,9 +82,10 @@ export async function createCourse(_p:ActionState,fd:FormData):Promise<ActionSta
 
 export async function createAppointment(_p:ActionState,fd:FormData):Promise<ActionState>{
  const providerId=String(fd.get("providerId")||"").trim(),title=String(fd.get("title")||"").trim(),notes=String(fd.get("notes")||"").trim(),startsAt=String(fd.get("startsAt")||"");
- if(!providerId||!title||!startsAt)return{error:"Buuxi aqoonsiga adeeg-bixiyaha, cinwaanka iyo waqtiga."};
- const sb=await createClient();if(!sb)return{error:"Database-ka lama dejin."};const {data:{user}}=await sb.auth.getUser();if(!user)return{error:"Marka hore gal akoonkaaga."};
- const {error}=await sb.from("appointments").insert({customer_id:user.id,provider_id:providerId,title,details:notes,starts_at:new Date(startsAt).toISOString(),status:"requested"});
+ if(!providerId||!title||!startsAt)return{error:"Buuxi adeeg-bixiyaha, cinwaanka iyo waqtiga."};
+ const date=new Date(startsAt);if(Number.isNaN(date.getTime())||date.getTime()<=Date.now())return{error:"Dooro waqti mustaqbalka ah."};
+ const sb=await createClient();if(!sb)return{error:"Database-ka lama dejin."};const {data:{user}}=await sb.auth.getUser();if(!user)return{error:"Marka hore gal akoonkaaga."};if(providerId===user.id)return{error:"Adigu naftaada ballan uma qabsan kartid."};
+ const {error}=await sb.from("appointments").insert({customer_id:user.id,provider_id:providerId,title,details:notes,starts_at:date.toISOString(),status:"requested"});
  if(error)return{error:"Ballanta lama codsan. Hubi aqoonsiga adeeg-bixiyaha."};revalidatePath("/dashboard");return{success:"Codsiga ballanta waa la diray."};
 }
 
@@ -109,6 +110,7 @@ export async function bookEvent(_p:ActionState,fd:FormData):Promise<ActionState>
  if(!eventId||!Number.isInteger(quantity))return{error:"Xogta diiwaangelintu ma saxna."};
  const sb=await createClient();if(!sb)return{error:"Database-ka lama dejin."};const {data:{user}}=await sb.auth.getUser();if(!user)return{error:"Gal akoonkaaga si aad boos u qabsato."};
  const {data:event}=await sb.from("events").select("id,ticket_price").eq("id",eventId).eq("status","published").maybeSingle();if(!event)return{error:"Dhacdadan hadda lama heli karo."};
+ const {data:existing}=await sb.from("event_bookings").select("id").eq("event_id",eventId).eq("customer_id",user.id).limit(1);if(existing?.length)return{error:"Hore ayaad boos uga qabsatay dhacdadan."};
  const {error}=await sb.from("event_bookings").insert({event_id:eventId,customer_id:user.id,quantity,total_amount:Number(event.ticket_price||0)*quantity,payment_status:"unpaid",booking_status:"pending"});
  if(error)return{error:"Booska lama qabsan. Waxaa laga yaabaa inaad hore isu diiwaangelisay."};revalidatePath("/dashboard");return{success:"Booska waa la qabsaday. Xaaladda lacag-bixintu waa unpaid."};
 }
@@ -116,6 +118,7 @@ export async function enrollCourse(_p:ActionState,fd:FormData):Promise<ActionSta
  const courseId=String(fd.get("courseId")||"");if(!courseId)return{error:"Koorsada lama aqoonsan."};
  const sb=await createClient();if(!sb)return{error:"Database-ka lama dejin."};const {data:{user}}=await sb.auth.getUser();if(!user)return{error:"Gal akoonkaaga si aad koorso u qaadato."};
  const {data:course}=await sb.from("courses").select("id,price").eq("id",courseId).eq("status","published").maybeSingle();if(!course)return{error:"Koorsadan hadda lama heli karo."};if(Number(course.price)>0)return{error:"Koorsooyinka lacagta leh wali lacag-bixintooda lama hawlgelin. Iska diiwaangeli koorso bilaash ah."};
+ const {data:existing}=await sb.from("course_enrollments").select("id").eq("course_id",courseId).eq("student_id",user.id).limit(1);if(existing?.length)return{error:"Hore ayaad iskaga diiwaangelisay koorsadan."};
  const {error}=await sb.from("course_enrollments").insert({course_id:courseId,student_id:user.id});
  if(error)return{error:"Diiwaangelinta koorsada way fashilantay ama horay ayaad isu diiwaangelisay."};revalidatePath("/dashboard");return{success:"Waxaad iska diiwaangelisay koorsada."};
 }
@@ -131,4 +134,12 @@ export async function updatePassword(_p:ActionState,fd:FormData):Promise<ActionS
  const sb=await createClient();if(!sb)return{error:"Supabase wali lama dejin."};
  const {error}=await sb.auth.updateUser({password});if(error)return{error:"Password-ka lama cusboonaysiin. Fur link-ga email-ka mar kale."};
  return{success:"Password-ka waa la cusboonaysiiyey. Hadda waad geli kartaa."};
+}
+
+export async function replyToOwnTicket(_p:ActionState,fd:FormData):Promise<ActionState>{
+ const ticketId=String(fd.get("ticketId")||""),message=String(fd.get("message")||"").trim();if(!ticketId||message.length<2)return{error:"Fariinta geli."};
+ const sb=await createClient();if(!sb)return{error:"Database-ka lama dejin."};const {data:{user}}=await sb.auth.getUser();if(!user)return{error:"Marka hore gal akoonkaaga."};
+ const {data:ticket}=await sb.from("support_tickets").select("id,status").eq("id",ticketId).eq("customer_id",user.id).maybeSingle();if(!ticket)return{error:"Ticket-kan lama helin."};if(ticket.status==="closed")return{error:"Ticket-kan waa xiran yahay."};
+ const {error}=await sb.from("ticket_messages").insert({ticket_id:ticketId,sender_id:user.id,message});if(error)return{error:"Fariinta lama dirin."};
+ revalidatePath("/support/"+ticketId);return{success:"Fariinta waa la diray."};
 }
