@@ -12,7 +12,7 @@ const sections = {
 
 export default async function AdminSectionPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
-  if (!(section in sections)) notFound();
+  if (!Object.prototype.hasOwnProperty.call(sections, section)) notFound();
   const config = sections[section as keyof typeof sections];
   const { supabase } = await requireAdmin();
   const { data, error } = await supabase.from(config.table as "profiles" | "businesses" | "jobs" | "support_tickets").select("*").order("created_at", { ascending: false }).limit(100);
