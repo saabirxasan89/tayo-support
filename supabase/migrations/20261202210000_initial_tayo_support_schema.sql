@@ -302,14 +302,14 @@ begin
   end loop;
 end $body$;
 
-do $
+do $body$
 declare t text;
 begin
   foreach t in array array['profiles','organizations','job_posts','support_tickets','service_listings','events','courses','appointments','business_tasks','marketing_campaigns'] loop
     execute format('drop trigger if exists set_updated_at on public.%I', t);
     execute format('create trigger set_updated_at before update on public.%I for each row execute procedure public.set_updated_at()', t);
   end loop;
-end $$;
+end $body$;
 
 insert into public.service_catalog(code,name,description,sort_order) values
  ('job_seeking','Shaqo raadis','Raadi fursado shaqo oo la ansixiyey.',1),
