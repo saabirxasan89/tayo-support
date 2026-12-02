@@ -366,3 +366,9 @@ $$;
 revoke all on function public.admin_set_profile_role(uuid,text,text) from public, anon;
 grant execute on function public.admin_set_profile_role(uuid,text,text) to authenticated;
 
+
+-- ONE-TIME OWNER BOOTSTRAP (run manually in Supabase SQL Editor after signing up):
+-- Replace the email with the exact email used by the first TAYO owner account.
+-- update public.profiles
+-- set role = 'admin', updated_at = now()
+-- where id = (select id from auth.users where email = 'YOUR_OWNER_EMAIL');
