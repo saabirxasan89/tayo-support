@@ -19,10 +19,11 @@ export async function signIn(_p:ActionState,fd:FormData):Promise<ActionState>{
 export async function signOut(){const sb=await createClient();if(sb)await sb.auth.signOut();redirect("/");}
 
 export async function createSupportTicket(_p:ActionState,fd:FormData):Promise<ActionState>{
- const subject=String(fd.get("subject")||"").trim(),message=String(fd.get("message")||"").trim();
+ const subject=String(fd.get("subject")||"").trim(),message=String(fd.get("message")||"").trim(),channel=String(fd.get("channel")||"in_app");
  if(subject.length<4||message.length<10)return{error:"Cinwaanka iyo fariinta si sax ah u buuxi."};
  const sb=await createClient();if(!sb)return{error:"Database-ka lama dejin."};const {data:{user}}=await sb.auth.getUser();if(!user)return{error:"Marka hore gal akoonkaaga."};
- const {data:ticket,error}=await sb.from("support_tickets").insert({customer_id:user.id,subject,channel:"in_app",priority:"normal"}).select("id").single();
+ if(!["in_app","phone","whatsapp","email","social","live_chat"].includes(channel))return{error:"Habka xiriirka ma saxna."};
+ const {data:ticket,error}=await sb.from("support_tickets").insert({customer_id:user.id,subject,channel,priority:"normal"}).select("id").single();
  if(error||!ticket)return{error:"Codsiga lama kaydin."};
  const {error:msgError}=await sb.from("ticket_messages").insert({ticket_id:ticket.id,sender_id:user.id,message});
  if(msgError)return{error:"Ticket-ka waa la furay balse fariinta lama kaydin."};
@@ -47,7 +48,7 @@ export async function createJob(_p:ActionState,fd:FormData):Promise<ActionState>
  revalidatePath("/jobs");revalidatePath("/dashboard");return{success:"Shaqada waa la gudbiyey, waxay sugaysaa ansixin."};
 }
 
-export async function applyForJob(fd:FormData):Promise<ActionState>{
+export async function applyForJob(_p:ActionState,fd:FormData):Promise<ActionState>{
  const jobId=String(fd.get("jobId")||""),coverLetter=String(fd.get("coverLetter")||"").trim();if(!jobId)return{error:"Shaqada lama aqoonsan."};
  const sb=await createClient();if(!sb)return{error:"Database-ka lama dejin."};const {data:{user}}=await sb.auth.getUser();if(!user)return{error:"Gal akoonkaaga si aad shaqo u codsato."};
  const {error}=await sb.from("job_applications").insert({job_id:jobId,applicant_id:user.id,cover_letter:coverLetter});
@@ -101,4 +102,20 @@ export async function createAdCampaign(_p:ActionState,fd:FormData):Promise<Actio
  const sb=await createClient();if(!sb)return{error:"Database-ka lama dejin."};const {data:{user}}=await sb.auth.getUser();if(!user)return{error:"Marka hore gal akoonkaaga."};
  const {error}=await sb.from("marketing_campaigns").insert({organization_id:organizationId,created_by:user.id,title,content,channel:"web",budget,status:"pending"});
  if(error)return{error:"Xayeysiiska lama gudbin. Hubi in ganacsiga aad dooratay adiga kuu diiwaangashan yahay."};revalidatePath("/dashboard");return{success:"Xayeysiiska waa la gudbiyey, wuxuuna sugayaa ansixin."};
+}
+
+export async function bookEvent(_p:ActionState,fd:FormData):Promise<ActionState>{
+ const eventId=String(fd.get("eventId")||"");const quantity=Math.max(1,Math.min(10,Number(fd.get("quantity")||1)));
+ if(!eventId||!Number.isInteger(quantity))return{error:"Xogta diiwaangelintu ma saxna."};
+ const sb=await createClient();if(!sb)return{error:"Database-ka lama dejin."};const {data:{user}}=await sb.auth.getUser();if(!user)return{error:"Gal akoonkaaga si aad boos u qabsato."};
+ const {data:event}=await sb.from("events").select("id,ticket_price").eq("id",eventId).eq("status","published").maybeSingle();if(!event)return{error:"Dhacdadan hadda lama heli karo."};
+ const {error}=await sb.from("event_bookings").insert({event_id:eventId,customer_id:user.id,quantity,total_amount:Number(event.ticket_price||0)*quantity,payment_status:"unpaid",booking_status:"pending"});
+ if(error)return{error:"Booska lama qabsan. Waxaa laga yaabaa inaad hore isu diiwaangelisay."};revalidatePath("/dashboard");return{success:"Booska waa la qabsaday. Xaaladda lacag-bixintu waa unpaid."};
+}
+export async function enrollCourse(_p:ActionState,fd:FormData):Promise<ActionState>{
+ const courseId=String(fd.get("courseId")||"");if(!courseId)return{error:"Koorsada lama aqoonsan."};
+ const sb=await createClient();if(!sb)return{error:"Database-ka lama dejin."};const {data:{user}}=await sb.auth.getUser();if(!user)return{error:"Gal akoonkaaga si aad koorso u qaadato."};
+ const {data:course}=await sb.from("courses").select("id").eq("id",courseId).eq("status","published").maybeSingle();if(!course)return{error:"Koorsadan hadda lama heli karo."};
+ const {error}=await sb.from("course_enrollments").insert({course_id:courseId,student_id:user.id});
+ if(error)return{error:"Diiwaangelinta koorsada way fashilantay ama horay ayaad isu diiwaangelisay."};revalidatePath("/dashboard");return{success:"Waxaad iska diiwaangelisay koorsada."};
 }
