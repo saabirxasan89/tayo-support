@@ -291,5 +291,24 @@ create policy "ads_read_approved_or_owner" on public.ad_campaigns for select to 
 create policy "ads_insert_owner" on public.ad_campaigns for insert to authenticated with check (owner_id=(select auth.uid()));
 create policy "ads_update_owner" on public.ad_campaigns for update to authenticated using (owner_id=(select auth.uid()) or (select private.is_admin())) with check (owner_id=(select auth.uid()) or (select private.is_admin()));
 
--- Explicit admin privileges are granted only to authenticated users; RLS policies still gate every row.
-grant all on public.profiles,public.businesses,public.jobs,public.job_applications,public.support_tickets,public.ticket_messages,public.service_listings,public.events,public.event_registrations,public.courses,public.course_enrollments,public.appointments,public.business_tasks,public.ad_campaigns to authenticated;
+-- Safe admin-only profile role management; clients cannot self-promote.
+create or replace function public.admin_set_profile_role(p_user_id uuid, p_role text, p_status text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if not private.is_admin() then
+    raise exception 'not authorized';
+  end if;
+  if p_role not in ('user','business_owner','employer','support_agent','manager','admin')
+     or p_status not in ('active','suspended') then
+    raise exception 'invalid role or status';
+  end if;
+  update public.profiles set role=p_role, status=p_status, updated_at=now() where id=p_user_id;
+  return found;
+end;
+$;
+revoke all on function public.admin_set_profile_role(uuid,text,text) from public, anon;
+grant execute on function public.admin_set_profile_role(uuid,text,text) to authenticated;
