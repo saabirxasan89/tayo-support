@@ -340,17 +340,3 @@ $;
 revoke all on function public.admin_set_profile_role(uuid,text,text) from public, anon;
 grant execute on function public.admin_set_profile_role(uuid,text,text) to authenticated;
 
--- Admin-only role management RPC. Role claims never come from editable user metadata.
-create or replace function public.admin_set_profile_role(p_user_id uuid, p_role text, p_status text)
-returns void language plpgsql security definer set search_path = '' as $$
-begin
- if not private.is_admin() then raise exception 'forbidden'; end if;
- if p_role not in ('user','business_owner','employer','support_agent','manager','admin') then raise exception 'invalid role'; end if;
- if p_status not in ('active','suspended') then raise exception 'invalid status'; end if;
- update public.profiles set role=p_role,status=p_status,updated_at=now() where id=p_user_id;
- insert into public.audit_logs(actor_id,action,entity_type,entity_id,metadata)
- values(auth.uid(),'profile_role_updated','profile',p_user_id::text,jsonb_build_object('role',p_role,'status',p_status));
-end;
-$$;
-revoke all on function public.admin_set_profile_role(uuid,text,text) from public;
-grant execute on function public.admin_set_profile_role(uuid,text,text) to authenticated;
