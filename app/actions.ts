@@ -43,10 +43,10 @@ export async function createSupportTicket(_prev: ActionState, formData: FormData
   if (!supabase) return { error: "Adeegga database-ka wali lama xirin." };
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Marka hore gal akoonkaaga." };
-  const { error } = await supabase.from("support_tickets").insert({ user_id: user.id, subject, category, priority: "normal" }).select("id").single();
-  if (error) return { error: "Codsiga lama kaydin. Hubi database migration-ka." };
-  const { data: ticket } = await supabase.from("support_tickets").select("id").eq("user_id", user.id).eq("subject", subject).order("created_at", { ascending: false }).limit(1).maybeSingle();
-  if (ticket) await supabase.from("ticket_messages").insert({ ticket_id: ticket.id, sender_id: user.id, message });
+  const { data: ticket, error } = await supabase.from("support_tickets").insert({ user_id: user.id, subject, category, priority: "normal" }).select("id").single();
+  if (error || !ticket) return { error: "Codsiga lama kaydin. Hubi database migration-ka." };
+  const { error: messageError } = await supabase.from("ticket_messages").insert({ ticket_id: ticket.id, sender_id: user.id, message });
+  if (messageError) return { error: "Codsiga waa la furay, laakiin fariinta lama kaydin. La xiriir maamulka." };
   revalidatePath("/dashboard");
   return { success: "Codsigaaga waa la gudbiyey." };
 }
