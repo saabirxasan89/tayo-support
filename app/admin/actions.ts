@@ -9,15 +9,12 @@ export async function moderateRecord(formData: FormData) {
   const id = String(formData.get("id") || "");
   const status = String(formData.get("status") || "");
   if (!id) throw new Error("Missing record id");
-  if (table === "businesses" && ["approved","rejected","suspended"].includes(status)) {
-    await supabase.from("businesses").update({ status }).eq("id", id);
-  } else if (table === "jobs" && ["approved","rejected","closed"].includes(status)) {
-    await supabase.from("jobs").update({ status }).eq("id", id);
-  } else if (table === "support_tickets" && ["open","in_progress","waiting_user","resolved","closed"].includes(status)) {
-    await supabase.from("support_tickets").update({ status }).eq("id", id);
-  } else {
-    throw new Error("Unsupported moderation operation");
-  }
+  const { error } = await supabase.rpc("admin_moderate_record", {
+    p_table: table,
+    p_id: id,
+    p_status: status,
+  });
+  if (error) throw new Error("Moderation failed");
   revalidatePath("/admin");
   revalidatePath("/admin/businesses");
   revalidatePath("/admin/jobs");
