@@ -119,3 +119,16 @@ export async function enrollCourse(_p:ActionState,fd:FormData):Promise<ActionSta
  const {error}=await sb.from("course_enrollments").insert({course_id:courseId,student_id:user.id});
  if(error)return{error:"Diiwaangelinta koorsada way fashilantay ama horay ayaad isu diiwaangelisay."};revalidatePath("/dashboard");return{success:"Waxaad iska diiwaangelisay koorsada."};
 }
+
+export async function requestPasswordReset(_p:ActionState,fd:FormData):Promise<ActionState>{
+ const email=String(fd.get("email")||"").trim().toLowerCase();if(!email)return{error:"Geli email-kaaga."};
+ const sb=await createClient();if(!sb)return{error:"Supabase wali lama dejin."};
+ await sb.auth.resetPasswordForEmail(email,{redirectTo:(process.env.NEXT_PUBLIC_SITE_URL||"http://localhost:3000")+"/auth/callback?next=/reset-password"});
+ return{success:"Haddii email-ku sax yahay, link dib-u-dejin ah ayaa loo diray."};
+}
+export async function updatePassword(_p:ActionState,fd:FormData):Promise<ActionState>{
+ const password=String(fd.get("password")||"");if(password.length<8)return{error:"Password-ku ugu yaraan 8 xaraf ha ahaado."};
+ const sb=await createClient();if(!sb)return{error:"Supabase wali lama dejin."};
+ const {error}=await sb.auth.updateUser({password});if(error)return{error:"Password-ka lama cusboonaysiin. Fur link-ga email-ka mar kale."};
+ return{success:"Password-ka waa la cusboonaysiiyey. Hadda waad geli kartaa."};
+}
