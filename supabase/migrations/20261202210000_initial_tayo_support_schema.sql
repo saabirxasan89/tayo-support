@@ -270,16 +270,16 @@ for each row execute procedure public.handle_new_user();
 
 create or replace function public.set_updated_at()
 returns trigger language plpgsql set search_path = ''
-as $
+as $body$
 begin
   new.updated_at = now();
   return new;
 end;
-$;
+$body$;
 
 create or replace function public.guard_owner_moderated_status()
 returns trigger language plpgsql set search_path = ''
-as $
+as $body$
 begin
   if auth.uid() is not null and not public.is_admin() then
     if new.status is distinct from old.status then
@@ -291,18 +291,18 @@ begin
   end if;
   return new;
 end;
-$;
+$body$;
 
-do $
+do $body$
 declare t text;
 begin
   foreach t in array array['organizations','job_posts','service_listings','events','courses','marketing_campaigns'] loop
     execute format('drop trigger if exists guard_moderated_status on public.%I', t);
     execute format('create trigger guard_moderated_status before update on public.%I for each row execute procedure public.guard_owner_moderated_status()', t);
   end loop;
-end $;
+end $body$;
 
-do $$
+do $
 declare t text;
 begin
   foreach t in array array['profiles','organizations','job_posts','support_tickets','service_listings','events','courses','appointments','business_tasks','marketing_campaigns'] loop
