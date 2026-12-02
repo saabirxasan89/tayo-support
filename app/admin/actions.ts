@@ -5,11 +5,11 @@ import { requireAdmin, requireSuperAdmin } from "@/lib/auth";
 export async function moderateRecord(formData:FormData){
  const {supabase}=await requireAdmin(),table=String(formData.get("table")||""),id=String(formData.get("id")||""),status=String(formData.get("status")||"");
  if(!id)throw new Error("Missing record id");
- const allowed:Record<string,string[]>={organizations:["published","rejected","paused","closed"],job_posts:["published","rejected","closed"],support_tickets:["open","in_progress","waiting_customer","resolved","closed"]};
+ const allowed:Record<string,string[]>={organizations:["published","rejected","paused","closed"],job_posts:["published","rejected","closed"],service_listings:["published","rejected","paused","closed"],events:["published","rejected","cancelled","closed"],courses:["published","rejected","paused","closed"],marketing_campaigns:["published","rejected","paused","closed"],support_tickets:["open","in_progress","waiting_customer","resolved","closed"],appointments:["requested","confirmed","completed","cancelled","rejected"],business_tasks:["todo","in_progress","blocked","done","cancelled"]};
  if(!allowed[table]?.includes(status))throw new Error("Unsupported moderation operation");
- const {error}=await supabase.from(table as "organizations"|"job_posts"|"support_tickets").update({status}).eq("id",id);
+ const {error}=await supabase.from(table as "organizations"|"job_posts"|"service_listings"|"events"|"courses"|"marketing_campaigns"|"support_tickets"|"appointments"|"business_tasks").update({status}).eq("id",id);
  if(error)throw new Error("Moderation failed");
- for(const path of ["/admin","/admin/businesses","/admin/jobs","/admin/tickets","/businesses","/jobs"])revalidatePath(path);
+ for(const path of ["/admin","/admin/businesses","/admin/jobs","/admin/services","/admin/events","/admin/courses","/admin/campaigns","/admin/appointments","/admin/tasks","/admin/tickets","/businesses","/jobs","/services","/events","/courses"])revalidatePath(path);
 }
 
 export async function changeUserRole(formData:FormData){
