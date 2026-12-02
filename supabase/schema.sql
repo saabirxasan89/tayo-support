@@ -298,7 +298,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if not private.is_admin() then
     raise exception 'not authorized';
@@ -314,7 +314,7 @@ begin
   end if;
   return found;
 end;
-$;
+$$;
 revoke all on function public.admin_moderate_record(text,uuid,text) from public, anon;
 grant execute on function public.admin_moderate_record(text,uuid,text) to authenticated;
 
@@ -324,7 +324,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if not private.is_admin() then
     raise exception 'not authorized';
@@ -336,7 +336,7 @@ begin
   update public.profiles set role=p_role, status=p_status, updated_at=now() where id=p_user_id;
   return found;
 end;
-$;
+$$;
 revoke all on function public.admin_set_profile_role(uuid,text,text) from public, anon;
 grant execute on function public.admin_set_profile_role(uuid,text,text) to authenticated;
 
