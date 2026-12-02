@@ -301,8 +301,8 @@ create policy "tasks_insert_business_owner" on public.business_tasks for insert 
 create policy "tasks_update_business_owner" on public.business_tasks for update to authenticated using (created_by=(select auth.uid()) or exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid())) or (select private.is_admin())) with check (created_by=(select auth.uid()) or exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid())) or (select private.is_admin()));
 
 create policy "ads_read_approved_or_owner" on public.ad_campaigns for select to authenticated using (status='approved' or owner_id=(select auth.uid()) or (select private.is_admin()));
-create policy "ads_insert_owner" on public.ad_campaigns for insert to authenticated with check (owner_id=(select auth.uid()));
-create policy "ads_update_owner" on public.ad_campaigns for update to authenticated using (owner_id=(select auth.uid()) or (select private.is_admin())) with check (owner_id=(select auth.uid()) or (select private.is_admin()));
+create policy "ads_insert_owner" on public.ad_campaigns for insert to authenticated with check (owner_id=(select auth.uid()) and (business_id is null or exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid()))));
+create policy "ads_update_owner" on public.ad_campaigns for update to authenticated using (owner_id=(select auth.uid()) or (select private.is_admin())) with check ((owner_id=(select auth.uid()) and (business_id is null or exists(select 1 from public.businesses b where b.id=business_id and b.owner_id=(select auth.uid())))) or (select private.is_admin()));
 
 -- Private document storage for CVs and support attachments.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
